@@ -41,6 +41,15 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
+      # QEMU lets the amd64 runner build the linux/arm64 image. Buildx is
+      # needed because the default Docker driver cannot build a multi-platform
+      # image (ADR-025: the Oracle VM is Arm).
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - name: Log in to ghcr.io
         uses: docker/login-action@v4
         with:
@@ -58,6 +67,7 @@ jobs:
         with:
           context: .
           file: backend/${{ matrix.service }}/Dockerfile
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ghcr.io/liviuionesi/lmdb-${{ matrix.service }}:${{ github.event.workflow_run.head_sha || github.sha }}
