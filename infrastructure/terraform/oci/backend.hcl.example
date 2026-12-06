@@ -1,0 +1,5 @@
+# Copy to backend.hcl (gitignored), then:
+#   terraform init -backend-config=backend.hcl
+bucket    = "lmdb-tfstate"
+namespace = "REPLACE_WITH_OBJECT_STORAGE_NAMESPACE"
+region    = "REPLACE_WITH_HOME_REGION"

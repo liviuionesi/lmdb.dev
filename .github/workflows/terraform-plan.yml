@@ -84,3 +84,36 @@ jobs:
       - name: terraform plan
         continue-on-error: true
         run: terraform plan -input=false -lock-timeout=120s
+
+  # OCI has no CI identity yet (ADR-025), so this job only checks the code:
+  # format, validate and the mocked-provider tests. It needs no credentials
+  # and never runs plan or apply.
+  validate-oci:
+    name: Validate (oci)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infrastructure/terraform/oci
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~1.15"
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive ..
+
+      - name: terraform init
+        run: terraform init -backend=false -input=false
+
+      - name: terraform validate
+        run: terraform validate
+
+      - name: terraform test
+        run: terraform test

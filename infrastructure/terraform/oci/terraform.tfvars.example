@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (gitignored) before `terraform apply`.
+
+region       = "eu-frankfurt-1" # your tenancy home region
+tenancy_ocid = "ocid1.tenancy.oc1..REPLACE_ME"
+alert_emails = ["you@example.com"]
+
+# Contents of your SSH public key, e.g. the output of `cat ~/.ssh/id_ed25519.pub`
+ssh_public_key = "REPLACE_ME"
+
+# Uncomment to override defaults (oci/variables.tf). Never go above 2 OCPUs or 12 GB.
+# availability_domain_index = 1 # when OCI reports no A1 capacity

@@ -22,9 +22,13 @@ infrastructure/terraform/
 │   ├── budget-guard/        # Azure: zero-spend subscription budget + email alert — applied FIRST
 │   ├── network-aws/         # AWS: VPC, public subnet, security group (opens SSH + k3s API + the demo NodePort)
 │   ├── cluster-k3s/         # AWS: EC2 t3.micro + k3s bootstrap (user_data)
-│   └── budget-guard-aws/    # AWS: zero-spend Budgets alert — applied FIRST
+│   ├── budget-guard-aws/    # AWS: zero-spend Budgets alert — applied FIRST
+│   ├── network-oci/         # OCI: VCN, public subnet, security list (SSH, k3s API, NodePort, 80, 443)
+│   ├── cluster-k3s-oci/     # OCI: one Arm A1 VM (2 OCPUs, 12 GB, 100 GB boot) + k3s bootstrap
+│   └── budget-guard-oci/    # OCI: 1 USD budget with ACTUAL and FORECAST alerts — applied FIRST
 ├── azure/                   # composition: budget-guard → network → cluster-aks
-└── aws/                     # composition: budget-guard-aws → network-aws → cluster-k3s
+├── aws/                     # composition: budget-guard-aws → network-aws → cluster-k3s
+└── oci/                     # composition: budget-guard-oci → network-oci → cluster-k3s-oci
 ```
 
 Azure and AWS each get their own module set rather than sharing directory
@@ -657,3 +661,28 @@ demand.
   `imagePullSecret` (GitHub's Packages API has no endpoint to change
   visibility programmatically — that step needs the web UI once Backend
   CI is fixed for real).
+
+## OCI (Always Free Arm VM with k3s)
+
+Decision and limits: ADR-025. `oci/` has no live apply yet. These steps
+are the plan.
+
+- Prerequisites: Terraform >= 1.12 (the `oci` state backend), an OCI
+  account in its home region, and API credentials in `~/.oci/config` or
+  the `OCI_*` environment variables.
+- State: create an Object Storage bucket once, copy `oci/backend.hcl.example`
+  to `oci/backend.hcl` and fill in the bucket, namespace and region.
+- Configure: copy `oci/terraform.tfvars.example` to `oci/terraform.tfvars`.
+- Commands, from `infrastructure/terraform/oci/`:
+
+```bash
+terraform init -backend-config=backend.hcl
+terraform apply
+```
+
+- Limits: `ocpus` is at most 2 and `memory_in_gbs` at most 12. Terraform
+  rejects higher values before it plans.
+- Offline checks, no credentials: `terraform init -backend=false`,
+  `terraform validate`, `terraform test`. CI runs them in the job
+  `validate-oci`.
+- "Out of host capacity": set `availability_domain_index` to another value.
